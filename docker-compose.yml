@@ -16,6 +16,14 @@ services:
       timeout: 3s
       retries: 20
 
+  # Dev-only DB browser: http://localhost:8080 (System: PostgreSQL, Server: db, user/pass/db: terramark)
+  adminer:
+    image: adminer:4
+    ports:
+      - "8080:8080"
+    depends_on:
+      - db
+
   api:
     build: ./api
     environment:

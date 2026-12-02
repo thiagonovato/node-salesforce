@@ -60,10 +60,13 @@ Not scaffolded yet. Target workflow:
 
 ```bash
 cd api && npm install
-npm run dev        # creates api/.env if missing, starts Postgres in Docker, waits, runs the API
+npm run dev        # creates api/.env if missing, starts Postgres + Adminer in Docker, waits, runs the API
 ```
 
 Full stack in containers (same image used for deploy): `docker compose up --build`.
+
+Browse the database in a web UI (Adminer), started by `npm run dev` (or alone with `npm run db:ui`): <http://localhost:8080>
+(System `PostgreSQL`, Server `db`, Username/Password/Database `terramark`). Dev only.
 
 Salesforce org setup: [`docs/salesforce-setup.md`](docs/salesforce-setup.md).
 

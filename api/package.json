@@ -8,9 +8,10 @@
   "scripts": {
     "test": "vitest run",
     "db:up": "docker compose -f ../docker-compose.yml up -d --wait db",
+    "db:ui": "docker compose -f ../docker-compose.yml up -d --wait db adminer",
     "db:down": "docker compose -f ../docker-compose.yml down",
     "db:reset": "docker compose -f ../docker-compose.yml down -v",
-    "predev": "node scripts/ensure-env.mjs && npm run db:up",
+    "predev": "node scripts/ensure-env.mjs && npm run db:ui",
     "dev": "tsx watch --env-file=.env src/main.ts",
     "build": "tsc -p tsconfig.json",
     "start": "node dist/main.js",

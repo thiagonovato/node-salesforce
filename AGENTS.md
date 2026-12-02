@@ -34,7 +34,7 @@ docker-compose.yml     local Postgres
 
 ```bash
 cd api && npm install
-npm run dev                        # ensures api/.env, starts Postgres (Docker, waits healthy), API + worker in watch mode
+npm run dev                        # ensures api/.env, starts Postgres + Adminer (Docker, waits healthy), API + worker in watch mode
 npm run db:down / npm run db:reset # stop Postgres / stop and wipe data
 npm run migrate                    # apply SQL migrations to the dev database
 npm run send-lead [-- --no-consent|--dnc|--dup]  # post a signed demo lead
