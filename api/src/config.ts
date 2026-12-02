@@ -1,8 +1,7 @@
 import path from 'node:path';
 import { z } from 'zod';
+import type { LeadSource } from './leads/schema.js';
 
-// Moved to leads/schema.ts in Task 3.
-export type LeadSource = 'facebook' | 'google' | 'landing_page';
 
 export interface Config {
   port: number;
