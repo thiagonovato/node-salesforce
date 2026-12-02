@@ -22,4 +22,7 @@ the same steps create real Leads in the org, owned round-robin by the routed use
    `/webhooks/conversions` receives it (show API log line, no PII).
 9. **ROI (M5):** `npm run sync:bulk`, then `GET /reports/lead-flow?groupBy=source`.
 
+Same phone every run means the second lead links to the first Lead (dedupe). Use
+`npm run send-lead -- --new-person` for a new phone, which creates a new Lead routed to the next owner.
+
 Helper: `api/scripts/send-lead.ts` signs and posts a demo lead (`X-Source` + `X-Signature` headers).

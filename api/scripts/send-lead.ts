@@ -11,7 +11,12 @@ const lead: Record<string, unknown> = {
   firstName: 'Jane',
   lastName: 'Doe',
   email: 'jane@example.com',
-  phone: args.has('--dnc') ? '+19415550000' : '(941) 555-1234',
+  // --new-person: a different phone each run, so it dedupes to nothing and gets routed to the next owner.
+  phone: args.has('--dnc')
+    ? '+19415550000'
+    : args.has('--new-person')
+      ? `(941) 555-${String(2000 + Math.floor(Math.random() * 7999))}`
+      : '(941) 555-1234',
   state: 'FL',
   postalCode: '34202',
   campaign: 'fl-solar-q4',
