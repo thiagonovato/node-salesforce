@@ -31,3 +31,11 @@ Lead), then:
   Salesforce Integration license cannot see them and `Integration_API` cannot be granted field
   permissions on them ("Invalid field permission"). The state stays in Postgres, where routing reads
   it. Revisit with custom `State_Code__c` / `Postal_Code__c` fields if reps need the address.
+
+## Note: the org's duplicate rule
+
+Salesforce's standard Lead duplicate rule is fuzzy (similar name + company) and rejects creates with
+`DUPLICATES_DETECTED`. Found in the live check: two different people named "Jane Doe" with Company
+"Unknown" collided. Our lookup (external id, phone, email) is the dedupe authority, so `createLead` sends
+`Sforce-Duplicate-Rule-Header: allowSave=true`. Cost: a fuzzy duplicate the org would have flagged is now
+created; reps can still see it in the org's duplicate reports.

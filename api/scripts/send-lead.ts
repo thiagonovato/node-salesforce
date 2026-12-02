@@ -10,8 +10,8 @@ const lead: Record<string, unknown> = {
   externalLeadId: args.has('--dup') ? 'fb-demo-dup' : `fb-${randomUUID().slice(0, 8)}`,
   firstName: 'Jane',
   lastName: 'Doe',
-  email: 'jane@example.com',
-  // --new-person: a different phone each run, so it dedupes to nothing and gets routed to the next owner.
+  // --new-person: a different phone AND email each run (dedupe matches on either), so it is a new person and gets routed to the next owner.
+  email: args.has('--new-person') ? `jane+${randomUUID().slice(0, 8)}@example.com` : 'jane@example.com',
   phone: args.has('--dnc')
     ? '+19415550000'
     : args.has('--new-person')

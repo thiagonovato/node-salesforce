@@ -129,6 +129,18 @@ describe('createLead and updateLead', () => {
     expect(body).toEqual({ LastName: 'Doe', Company: 'Unknown' });
   });
 
+  it('createLead sends the duplicate-rule header so the org fuzzy rule cannot reject a lead (ADR 0006)', async () => {
+    let header: unknown;
+    nock(INSTANCE)
+      .post(`${API}/sobjects/Lead`)
+      .reply(function () {
+        header = this.req.headers['sforce-duplicate-rule-header'];
+        return [201, { id: '00Q000000000004AAA', success: true, errors: [] }];
+      });
+    await client.createLead({ LastName: 'Doe', Company: 'Unknown' });
+    expect(header).toBe('allowSave=true');
+  });
+
   it('updateLead PATCHes only the given fields on the given Id', async () => {
     let body: unknown;
     nock(INSTANCE)

@@ -144,7 +144,8 @@ export function createSalesforceClient(cfg: SalesforceSettings): SalesforceClien
 
     createLead(fields) {
       return withConnection(async (conn) => {
-        const res = await conn.sobject('Lead').create(fields);
+        // Our own dedupe (external id, phone, email) is the authority; the org's fuzzy duplicate rule must not drop a lead.
+        const res = await conn.sobject('Lead').create(fields, { headers: { 'Sforce-Duplicate-Rule-Header': 'allowSave=true' } });
         if (!res.success || !res.id) throw new SalesforceError('salesforce request failed: CREATE_FAILED', false);
         return res.id;
       });
