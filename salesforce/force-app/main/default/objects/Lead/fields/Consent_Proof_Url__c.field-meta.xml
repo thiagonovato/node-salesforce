@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<CustomField xmlns="http://soap.sforce.com/2006/04/metadata">
+    <fullName>Consent_Proof_Url__c</fullName>
+    <label>Consent Proof URL</label>
+    <description>Certificate or page URL that proves the consent.</description>
+    <type>Url</type>
+    <required>false</required>
+</CustomField>

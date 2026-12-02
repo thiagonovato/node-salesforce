@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<CustomField xmlns="http://soap.sforce.com/2006/04/metadata">
+    <fullName>Campaign_Detail__c</fullName>
+    <label>Campaign Detail</label>
+    <description>Latest-touch campaign (first touch stays in LeadSource).</description>
+    <type>Text</type>
+    <length>255</length>
+    <required>false</required>
+</CustomField>
