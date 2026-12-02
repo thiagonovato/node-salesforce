@@ -72,16 +72,16 @@ Salesforce org setup: [`docs/salesforce-setup.md`](docs/salesforce-setup.md).
 
 ## Roadmap
 
-| Milestone | Scope | Status |
-|---|---|---|
-| M0 | Repo, Postgres, Salesforce JWT auth, `/health` | ✅ code + tests; live check needs the integration user (`docs/salesforce-setup.md`) |
-| M1a | Lead webhook, TCPA gate, outbox, sync worker → **stubbed** Salesforce gateway | ✅ in progress (API done, see `docs/demo.md`) |
-| M1b | Real Salesforce gateway (JWT, dedupe, upsert) + routing | ☐ |
-| M2 | Salesforce fields, permission set, Flows | ✅ deployed to `terramark-dev` |
-| M3 | Call events → Salesforce Tasks | ☐ |
-| M4 | Apex: Closed Won → conversion callout | ☐ |
-| M5 | Bulk API export + lead-flow / ROI report | ☐ |
-| M6 | CI, Dockerfile, runbook polish | ☐ |
+| Milestone | Scope | Status | Done so far |
+|---|---|---|---|
+| M0 | Repo, Postgres, Salesforce JWT auth, `/health` | ✅ | Docker Postgres + Adminer, migrations, JWT Bearer client, `/health` shows Salesforce auth and API usage (verified live on `terramark-dev`) |
+| M1a | Lead webhook, TCPA gate, outbox, sync worker → **stubbed** Salesforce gateway | ✅ | HMAC webhook, consent gate, idempotent inbox, retry/backoff worker, dockerized demo (`docs/demo.md`) |
+| M1b | Real Salesforce gateway (dedupe, upsert) + routing | ☐ next | Gateway port and stub exist; auth is done. Missing: SOQL dedupe, upsert by `External_Id__c`, round-robin routing, error mapping |
+| M2 | Salesforce fields, permission set, Flows | ✅ | 7 Lead fields (incl. custom `Do_Not_Call__c`, ADR 0005), `Integration_API` and `Lead_Consent_Admin` permission sets, `Lead_Consent_Guard` and `Lead_Speed_To_Lead` Flows, deployed and checked with a rollback script |
+| M3 | Call events → Salesforce Tasks | ☐ | |
+| M4 | Apex: Closed Won → conversion callout | ☐ | |
+| M5 | Bulk API export + lead-flow / ROI report | ☐ | |
+| M6 | CI, Dockerfile, runbook polish | ☐ partial | Dockerfile and compose done; CI, lint and runbook polish pending |
 
 ## What I would do next in production
 
