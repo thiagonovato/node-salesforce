@@ -6,7 +6,7 @@ report won deals back → measure ROI per source.**
 
 Built with Node.js/TypeScript, PostgreSQL and Salesforce (REST, Bulk API 2.0, SOQL, Apex, Flows).
 
-> Status: **design in review, implementation not started.**
+> Status: **M1a (lead ingestion with stubbed Salesforce) implemented; Salesforce side not started.**
 > Design: [`docs/superpowers/specs/2026-12-01-lead-intake-routing-design.md`](docs/superpowers/specs/2026-12-01-lead-intake-routing-design.md)
 
 ## Why it exists
@@ -46,7 +46,7 @@ Decisions and trade-offs: [`docs/adr/`](docs/adr/).
 
 | Path | What |
 |---|---|
-| `api/` | Node/TypeScript service *(coming)* |
+| `api/` | Node/TypeScript service: lead webhook, TCPA gate, outbox, sync worker (stubbed Salesforce) |
 | `salesforce/` | SFDX project: Lead fields, permission set, Flows, Apex *(coming)* |
 | `docs/salesforce-setup.md` | Developer Edition org, integration user, JWT auth |
 | `docs/tcpa.md` | Compliance rules implemented |
@@ -72,7 +72,7 @@ Salesforce org setup: [`docs/salesforce-setup.md`](docs/salesforce-setup.md).
 | Milestone | Scope | Status |
 |---|---|---|
 | M0 | Repo, Postgres, Salesforce JWT auth, `/health` | ☐ |
-| M1a | Lead webhook, TCPA gate, outbox, sync worker → **stubbed** Salesforce gateway | ☐ |
+| M1a | Lead webhook, TCPA gate, outbox, sync worker → **stubbed** Salesforce gateway | ✅ in progress (API done, see `docs/demo.md`) |
 | M1b | Real Salesforce gateway (JWT, dedupe, upsert) + routing | ☐ |
 | M2 | Salesforce fields, permission set, Flows | ☐ |
 | M3 | Call events → Salesforce Tasks | ☐ |

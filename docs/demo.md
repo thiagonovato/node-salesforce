@@ -2,14 +2,18 @@
 
 To be finalized as milestones land. Each step names the milestone it needs.
 
-1. **Health (M0):** `curl localhost:3000/health`: DB ok, Salesforce ok, API calls remaining.
-2. **Lead accepted (M1):** POST a signed lead with consent → `202`. Show the row in `leads_inbox`
-   going `pending → synced` and the Lead in Salesforce with consent fields and owner.
-3. **Idempotency (M1):** POST the same lead again → `200`, same id, no duplicate in Salesforce.
-4. **TCPA rejection (M1):** POST a lead without consent, and one on the DNC list → `422`.
-   Show `consent_records` has both, Salesforce has neither.
-5. **Resilience (M1):** stop network / point to a bad URL → lead stays `pending`, retries;
-   restore → syncs.
+Start with `cd api && npm run dev`. Steps 1–5 work today against the **stubbed** Salesforce
+gateway (`salesforce.mode: "stub"`); the real org arrives in M1b.
+
+1. **Health:** `curl localhost:3000/health` → `{"status":"ok","db":"ok","salesforce":{"mode":"stub"}}`.
+2. **Lead accepted:** `npm run send-lead` → `202 {id, status: "pending"}`. Within ~2 s the API log
+   shows `salesforce.stub.upsertLead` (external id only, no PII) and
+   `curl localhost:3000/leads/<id>` shows `synced` with a `00Q…` id.
+3. **Idempotency:** `npm run send-lead -- --dup` twice → `202` then `200` with the same id.
+4. **TCPA rejection:** `npm run send-lead -- --no-consent` and `-- --dnc` → `422`
+   (`CONSENT_MISSING`, `ON_DNC`). `consent_records` holds both rejections; `leads_inbox` has neither.
+5. **Resilience:** stop the API (`Ctrl-C`), send leads is refused, but already-accepted leads stay
+   `pending` in Postgres and sync after restart (the claim lease makes crashed work claimable again).
 6. **Flows (M2):** the new Lead has a "Call within 5 minutes" Task; a lead with consent false
    created in the UI gets `DoNotCall` checked.
 7. **Call (M3):** POST a call event for the lead's phone → Task "Inbound call" on the Lead.
@@ -17,4 +21,4 @@ To be finalized as milestones land. Each step names the milestone it needs.
    `/webhooks/conversions` receives it (show API log line, no PII).
 9. **ROI (M5):** `npm run sync:bulk`, then `GET /reports/lead-flow?groupBy=source`.
 
-Helper: `scripts/sign.sh` (to be written) computes the HMAC header for curl.
+Helper: `api/scripts/send-lead.ts` signs and posts a demo lead (`X-Source` + `X-Signature` headers).

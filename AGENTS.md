@@ -32,18 +32,17 @@ docker-compose.yml     local Postgres
 
 ## Commands
 
-> The project is not scaffolded yet. Commands below are the target; update this section when
-> they exist and remove this note.
-
 ```bash
 cd api && npm install
 npm run dev                        # ensures api/.env, starts Postgres (Docker, waits healthy), API + worker in watch mode
 npm run db:down / npm run db:reset # stop Postgres / stop and wipe data
+npm run migrate                    # apply SQL migrations to the dev database
+npm run send-lead [-- --no-consent|--dnc|--dup]  # post a signed demo lead
 npm test                           # unit + integration (starts Postgres if needed)
+npm run typecheck
 docker compose up --build          # (repo root) full stack in containers
-npm run lint && npm run typecheck
-npm run sync:bulk                  # Bulk API 2.0 export into sf_* tables
 
+# Planned (not built yet): npm run lint, npm run sync:bulk
 cd salesforce
 sf project deploy start --target-org terramark-dev
 sf apex run test --target-org terramark-dev --code-coverage --result-format human
