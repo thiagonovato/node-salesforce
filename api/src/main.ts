@@ -1,5 +1,6 @@
 import { buildApp } from './app.js';
 import { loadConfig } from './config.js';
+import { createSalesforceClient } from './salesforce/client.js';
 import { createPool } from './db/pool.js';
 import { runMigrations } from './db/migrate.js';
 import { StubSalesforceGateway } from './salesforce/stubGateway.js';
@@ -13,7 +14,8 @@ const bootLog = pino(loggerOptions(config.logLevel));
 const pool = createPool(config.databaseUrl, bootLog);
 
 const applied = await runMigrations(pool, config.migrationsDir);
-const app = buildApp({ pool, config, salesforceMode: config.salesforceMode });
+const salesforceClient = config.salesforce ? createSalesforceClient(config.salesforce) : null;
+const app = buildApp({ pool, config, salesforceMode: config.salesforceMode, salesforceClient });
 for (const f of applied) app.log.info({ migration: f }, 'migration.applied');
 
 // The stub logs through the app logger so its line shows up in the API terminal.

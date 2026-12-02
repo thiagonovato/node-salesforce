@@ -73,7 +73,12 @@ sf org login jwt --client-id "$SF_CLIENT_ID" --jwt-key-file ~/.terramark/server.
 sf data query --target-org terramark-integration --query "SELECT COUNT() FROM Lead"
 ```
 
-Then fill `.env` (see `.env.example`) and check `GET /health`.
+Then fill `.env` (see `.env.example`), set `SALESFORCE_MODE=live`, and check `GET /health`:
+`salesforce` should read `{ "mode": "live", "ok": true, "dailyApiRequestsRemaining": <n> }`.
+
+> The `sf` CLI needs **Node 22+** (`nvm use 22`); the API itself runs on Node 20.
+> Deploying also creates the `Lead_Consent_Admin` permission set; assign it to the humans who
+> should see the consent fields: `sf org assign permset --name Lead_Consent_Admin --target-org terramark-dev`.
 
 ## 7. Callouts back to the API (milestone M4)
 

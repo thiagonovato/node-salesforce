@@ -74,10 +74,10 @@ Salesforce org setup: [`docs/salesforce-setup.md`](docs/salesforce-setup.md).
 
 | Milestone | Scope | Status |
 |---|---|---|
-| M0 | Repo, Postgres, Salesforce JWT auth, `/health` | ☐ |
+| M0 | Repo, Postgres, Salesforce JWT auth, `/health` | ✅ code + tests; live check needs the integration user (`docs/salesforce-setup.md`) |
 | M1a | Lead webhook, TCPA gate, outbox, sync worker → **stubbed** Salesforce gateway | ✅ in progress (API done, see `docs/demo.md`) |
 | M1b | Real Salesforce gateway (JWT, dedupe, upsert) + routing | ☐ |
-| M2 | Salesforce fields, permission set, Flows | ☐ |
+| M2 | Salesforce fields, permission set, Flows | ✅ deployed to `terramark-dev` |
 | M3 | Call events → Salesforce Tasks | ☐ |
 | M4 | Apex: Closed Won → conversion callout | ☐ |
 | M5 | Bulk API export + lead-flow / ROI report | ☐ |

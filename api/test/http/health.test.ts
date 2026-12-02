@@ -26,4 +26,33 @@ describe('GET /health', () => {
     expect(res.statusCode).toBe(503);
     expect(res.json()).toMatchObject({ status: 'degraded', db: 'error' });
   });
+
+  it('stub mode never calls the Salesforce client', async () => {
+    const client = { getLimits: () => Promise.reject(new Error('must not be called')) };
+    const app = buildApp({ pool, config, salesforceMode: 'stub', salesforceClient: client, logger: false });
+    const res = await app.inject('/health');
+    expect(res.statusCode).toBe(200);
+    expect(res.json().salesforce).toEqual({ mode: 'stub' });
+  });
+
+  it('live mode reports auth ok and remaining API calls', async () => {
+    const client = { getLimits: async () => ({ dailyApiRequestsRemaining: 14321 }) };
+    const app = buildApp({ pool, config, salesforceMode: 'live', salesforceClient: client, logger: false });
+    const res = await app.inject('/health');
+    expect(res.statusCode).toBe(200);
+    expect(res.json()).toEqual({
+      status: 'ok',
+      db: 'ok',
+      salesforce: { mode: 'live', ok: true, dailyApiRequestsRemaining: 14321 },
+    });
+  });
+
+  it('live mode returns 503 without error text when Salesforce auth fails', async () => {
+    const client = { getLimits: () => Promise.reject(new Error('secret-token-abc leaked?')) };
+    const app = buildApp({ pool, config, salesforceMode: 'live', salesforceClient: client, logger: false });
+    const res = await app.inject('/health');
+    expect(res.statusCode).toBe(503);
+    expect(res.json()).toEqual({ status: 'degraded', db: 'ok', salesforce: { mode: 'live', ok: false } });
+    expect(res.body).not.toContain('secret-token');
+  });
 });

@@ -4,11 +4,14 @@ import type { Config } from './config.js';
 import { registerHealthRoutes } from './http/healthRoutes.js';
 import { registerLeadsRoutes } from './http/leadsRoutes.js';
 import { loggerOptions } from './logger.js';
+import type { SalesforceClient } from './salesforce/client.js';
 
 export interface AppDeps {
   pool: pg.Pool;
   config: Config;
   salesforceMode: string;
+  /** Present only in live mode; /health uses it to check auth and API limits. */
+  salesforceClient?: SalesforceClient | null;
   logger?: FastifyServerOptions['logger'];
 }
 
@@ -28,7 +31,7 @@ export function buildApp(deps: AppDeps): FastifyInstance {
     }
     return reply.code(status).send({ error: err.code ?? 'BAD_REQUEST' });
   });
-  registerHealthRoutes(app, deps.pool, deps.salesforceMode);
+  registerHealthRoutes(app, deps.pool, deps.salesforceMode, deps.salesforceClient ?? null);
   registerLeadsRoutes(app, deps.pool, deps.config);
   return app;
 }
