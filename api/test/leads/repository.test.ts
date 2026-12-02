@@ -108,6 +108,20 @@ describe('repository', () => {
     expect(await getLead(pool, id)).toMatchObject({ status: 'synced', salesforceId: '00Qabc', lastError: null });
   });
 
+  it('markSynced stores owner_id and needs_review when given, and leaves them default otherwise', async () => {
+    const { id } = await acceptLead(pool, validLead(), PHONE);
+    await claimPending(pool, 1, 60);
+    expect(await markSynced(pool, id, 1, '00Q1', { ownerId: '005X', needsReview: true })).toBe(true);
+    const row = await pool.query('select owner_id, needs_review from leads_inbox where id = $1', [id]);
+    expect(row.rows[0]).toEqual({ owner_id: '005X', needs_review: true });
+
+    const other = await acceptLead(pool, { ...validLead(), externalLeadId: 'fb-other' }, PHONE);
+    await claimPending(pool, 1, 60);
+    expect(await markSynced(pool, other.id, 1, '00Q2')).toBe(true);
+    const row2 = await pool.query('select owner_id, needs_review from leads_inbox where id = $1', [other.id]);
+    expect(row2.rows[0]).toEqual({ owner_id: null, needs_review: false });
+  });
+
   it('markFailed moves a claimed lead to failed', async () => {
     const { id } = await acceptLead(pool, validLead(), PHONE);
     await claimPending(pool, 1, 60);

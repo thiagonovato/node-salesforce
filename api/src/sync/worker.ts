@@ -38,8 +38,8 @@ export async function processBatch(deps: WorkerDeps): Promise<BatchResult> {
         log.info({ leadId: lead.id }, 'sync.lead_dnc');
         continue;
       }
-      const { salesforceId } = await gateway.upsertLead(toSalesforceLeadInput(lead));
-      if (await markSynced(pool, lead.id, lead.attempts, salesforceId)) result.synced++;
+      const { salesforceId, ownerId, needsReview } = await gateway.upsertLead(toSalesforceLeadInput(lead));
+      if (await markSynced(pool, lead.id, lead.attempts, salesforceId, { ownerId, needsReview })) result.synced++;
       else log.info({ leadId: lead.id }, 'sync.stale_claim');
     } catch (err) {
       const message = err instanceof Error ? err.message : String(err);

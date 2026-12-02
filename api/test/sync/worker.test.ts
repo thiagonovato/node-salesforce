@@ -34,6 +34,33 @@ describe('processBatch', () => {
     expect(lead?.salesforceId?.startsWith('00Q')).toBe(true);
   });
 
+  it('stores the owner and needs_review reported by the gateway', async () => {
+    const [{ id }] = await seed();
+    const res = await processBatch({
+      pool,
+      gateway: gw(async () => ({ salesforceId: '00Q1', created: false, ownerId: '005X', needsReview: true })),
+      maxAttempts: 3,
+      log,
+    });
+    expect(res.synced).toBe(1);
+    const row = await pool.query('select owner_id, needs_review from leads_inbox where id = $1', [id]);
+    expect(row.rows[0]).toEqual({ owner_id: '005X', needs_review: true });
+  });
+
+  it('a non-retryable gateway error fails the lead at once with the reason', async () => {
+    const [{ id }] = await seed();
+    const res = await processBatch({
+      pool,
+      gateway: gw(async () => {
+        throw new SalesforceError('no routing rule', false);
+      }),
+      maxAttempts: 3,
+      log,
+    });
+    expect(res).toEqual({ synced: 0, retried: 0, failed: 1 });
+    expect(await getLead(pool, id!)).toMatchObject({ status: 'failed', attempts: 1, lastError: 'no routing rule' });
+  });
+
   it('retryable error schedules retry', async () => {
     const [{ id }] = await seed();
     const now = new Date('2026-12-01T00:00:00Z');

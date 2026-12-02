@@ -28,10 +28,19 @@ export interface SalesforceLeadInput {
   consentProofUrl: string | null;
 }
 
+export interface SalesforceUpsertResult {
+  salesforceId: string;
+  created: boolean;
+  /** Owner assigned to a newly created Lead. */
+  ownerId?: string;
+  /** A human must look at this lead (e.g. it matched a Lead flagged Do Not Call). */
+  needsReview?: boolean;
+}
+
 /** Port: the worker depends on this; the real jsforce gateway plugs in later. */
 export interface SalesforceGateway {
   readonly mode: string;
-  upsertLead(lead: SalesforceLeadInput): Promise<{ salesforceId: string; created: boolean }>;
+  upsertLead(lead: SalesforceLeadInput): Promise<SalesforceUpsertResult>;
 }
 
 export function toSalesforceLeadInput(lead: ClaimedLead): SalesforceLeadInput {

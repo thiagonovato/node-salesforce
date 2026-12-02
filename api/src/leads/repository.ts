@@ -186,11 +186,19 @@ export async function claimPending(db: Db, limit: number, leaseSeconds: number):
 // so a worker whose lease expired cannot overwrite what a later claim already wrote.
 // Returns false when the claim is stale and nothing was written.
 
-export async function markSynced(db: Db, id: string, attempts: number, salesforceId: string): Promise<boolean> {
+export async function markSynced(
+  db: Db,
+  id: string,
+  attempts: number,
+  salesforceId: string,
+  extra: { ownerId?: string; needsReview?: boolean } = {},
+): Promise<boolean> {
   const r = await db.query(
-    `update leads_inbox set status = 'synced', sf_lead_id = $3, last_error = null, updated_at = now()
+    `update leads_inbox
+        set status = 'synced', sf_lead_id = $3, last_error = null, updated_at = now(),
+            owner_id = coalesce($4, owner_id), needs_review = coalesce($5, needs_review)
       where id = $1 and status = 'pending' and attempts = $2`,
-    [id, attempts, salesforceId],
+    [id, attempts, salesforceId, extra.ownerId ?? null, extra.needsReview ?? null],
   );
   return r.rowCount === 1;
 }
