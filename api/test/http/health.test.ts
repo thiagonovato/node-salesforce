@@ -1,5 +1,5 @@
 import type pg from 'pg';
-import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
 import { buildApp } from '../../src/app.js';
 import { loadConfig } from '../../src/config.js';
 import { getTestPool } from '../helpers/db.js';
@@ -54,5 +54,37 @@ describe('GET /health', () => {
     expect(res.statusCode).toBe(503);
     expect(res.json()).toEqual({ status: 'degraded', db: 'ok', salesforce: { mode: 'live', ok: false } });
     expect(res.body).not.toContain('secret-token');
+  });
+
+  describe('Salesforce limits cache', () => {
+    afterEach(() => vi.useRealTimers());
+
+    it('calls /limits at most once a minute so health polling does not burn the daily API quota', async () => {
+      vi.useFakeTimers({ toFake: ['Date'] });
+      let calls = 0;
+      const client = { getLimits: async () => ({ dailyApiRequestsRemaining: ++calls }) };
+      const app = buildApp({ pool, config, salesforceMode: 'live', salesforceClient: client, logger: false });
+      await app.inject('/health');
+      await app.inject('/health');
+      expect(calls).toBe(1);
+      vi.setSystemTime(Date.now() + 61_000);
+      const res = await app.inject('/health');
+      expect(calls).toBe(2);
+      expect(res.json().salesforce.dailyApiRequestsRemaining).toBe(2);
+    });
+
+    it('does not cache failures', async () => {
+      let calls = 0;
+      const client = {
+        getLimits: async () => {
+          calls++;
+          throw new Error('down');
+        },
+      };
+      const app = buildApp({ pool, config, salesforceMode: 'live', salesforceClient: client, logger: false });
+      await app.inject('/health');
+      await app.inject('/health');
+      expect(calls).toBe(2);
+    });
   });
 });

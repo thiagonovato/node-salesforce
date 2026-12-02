@@ -7,17 +7,25 @@ type SalesforceHealth =
   | { mode: 'live'; ok: true; dailyApiRequestsRemaining: number | null }
   | { mode: 'live'; ok: false };
 
+/** /limits counts against the daily API quota, so a polled /health must not call it every time. */
+const LIMITS_CACHE_MS = 60_000;
+
 export function registerHealthRoutes(
   app: FastifyInstance,
   pool: pg.Pool,
   salesforceMode: string,
   salesforceClient: SalesforceClient | null = null,
 ): void {
+  let cached: { at: number; value: SalesforceHealth } | null = null;
+
   async function salesforceHealth(): Promise<SalesforceHealth> {
     if (salesforceMode !== 'live' || !salesforceClient) return { mode: salesforceMode };
+    if (cached && Date.now() - cached.at < LIMITS_CACHE_MS) return cached.value;
     try {
       const { dailyApiRequestsRemaining } = await salesforceClient.getLimits();
-      return { mode: 'live', ok: true, dailyApiRequestsRemaining };
+      const value: SalesforceHealth = { mode: 'live', ok: true, dailyApiRequestsRemaining };
+      cached = { at: Date.now(), value };
+      return value;
     } catch (err) {
       // SalesforceError messages are safe (no secrets), but the body never echoes them anyway.
       app.log.error({ err: (err as Error).message }, 'health.salesforce_failed');
