@@ -3,6 +3,7 @@ import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import {
   acceptLead,
   claimPending,
+  findExisting,
   getLead,
   isOnDnc,
   markFailed,
@@ -97,16 +98,39 @@ describe('repository', () => {
     expect(ids.length).toBe(10);
   });
 
-  it('markSynced / markRetry / markFailed update state', async () => {
+  it('markRetry / markFailed / markSynced update state for the current claim', async () => {
     const { id } = await acceptLead(pool, validLead(), PHONE);
     await claimPending(pool, 1, 60);
     const when = new Date(Date.now() + 60_000);
-    await markRetry(pool, id, 'boom', when);
+    expect(await markRetry(pool, id, 1, 'boom', when)).toBe(true);
     expect(await getLead(pool, id)).toMatchObject({ status: 'pending', lastError: 'boom', attempts: 1 });
-    await markFailed(pool, id, 'dead');
-    expect(await getLead(pool, id)).toMatchObject({ status: 'failed', lastError: 'dead' });
-    await markSynced(pool, id, '00Qabc');
+    expect(await markSynced(pool, id, 1, '00Qabc')).toBe(true);
     expect(await getLead(pool, id)).toMatchObject({ status: 'synced', salesforceId: '00Qabc', lastError: null });
+  });
+
+  it('markFailed moves a claimed lead to failed', async () => {
+    const { id } = await acceptLead(pool, validLead(), PHONE);
+    await claimPending(pool, 1, 60);
+    expect(await markFailed(pool, id, 1, 'dead')).toBe(true);
+    expect(await getLead(pool, id)).toMatchObject({ status: 'failed', lastError: 'dead' });
+  });
+
+  it('a stale worker cannot overwrite a lead another worker already synced', async () => {
+    const { id } = await acceptLead(pool, validLead(), PHONE);
+    await claimPending(pool, 1, 60); // worker A, attempts = 1
+    await pool.query(`update leads_inbox set next_attempt_at = now() - interval '1 second' where id = $1`, [id]);
+    await claimPending(pool, 1, 60); // worker B reclaims, attempts = 2
+    expect(await markSynced(pool, id, 2, '00QB')).toBe(true);
+    expect(await markFailed(pool, id, 1, 'A: timeout')).toBe(false);
+    expect(await markRetry(pool, id, 1, 'A: timeout', new Date())).toBe(false);
+    expect(await markSynced(pool, id, 1, '00QA')).toBe(false);
+    expect(await getLead(pool, id)).toMatchObject({ status: 'synced', salesforceId: '00QB', lastError: null });
+  });
+
+  it('findExisting returns the stored lead for a (source, externalLeadId) pair', async () => {
+    const { id } = await acceptLead(pool, validLead(), PHONE);
+    expect(await findExisting(pool, 'facebook', 'fb-123456')).toEqual({ id, status: 'pending' });
+    expect(await findExisting(pool, 'google', 'fb-123456')).toBeNull();
   });
 
   it('getLead returns null for unknown and non-uuid ids', async () => {

@@ -19,6 +19,15 @@ export function buildApp(deps: AppDeps): FastifyInstance {
     logger: deps.logger ?? loggerOptions(deps.config.logLevel),
     bodyLimit: BODY_LIMIT,
   });
+  // Never serialize driver errors: they can carry row data (phone, email) in message/where/detail.
+  app.setErrorHandler((err: { statusCode?: number; code?: string }, req, reply) => {
+    const status = err.statusCode && err.statusCode >= 400 && err.statusCode < 500 ? err.statusCode : 500;
+    if (status === 500) {
+      req.log.error({ code: err.code }, 'request.error');
+      return reply.code(500).send({ error: 'INTERNAL' });
+    }
+    return reply.code(status).send({ error: err.code ?? 'BAD_REQUEST' });
+  });
   registerHealthRoutes(app, deps.pool, deps.salesforceMode);
   registerLeadsRoutes(app, deps.pool, deps.config);
   return app;

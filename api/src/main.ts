@@ -6,7 +6,11 @@ import { StubSalesforceGateway } from './salesforce/stubGateway.js';
 import { startWorker } from './sync/worker.js';
 
 const config = loadConfig(process.env);
-const pool = createPool(config.databaseUrl);
+import pino from 'pino';
+import { loggerOptions } from './logger.js';
+
+const bootLog = pino(loggerOptions(config.logLevel));
+const pool = createPool(config.databaseUrl, bootLog);
 
 const applied = await runMigrations(pool, config.migrationsDir);
 const app = buildApp({ pool, config, salesforceMode: config.salesforceMode });

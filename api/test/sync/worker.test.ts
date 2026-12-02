@@ -51,7 +51,7 @@ describe('processBatch', () => {
     const lead = await getLead(pool, id!);
     expect(lead).toMatchObject({ status: 'pending', attempts: 1, lastError: 'rate limited' });
     const row = await pool.query('select next_attempt_at from leads_inbox where id = $1', [id]);
-    expect(new Date(row.rows[0].next_attempt_at).getTime()).toBe(now.getTime() + 500);
+    expect(new Date(row.rows[0].next_attempt_at).getTime()).toBe(now.getTime() + 3750);
   });
 
   it('plain network error is treated as retryable', async () => {
@@ -92,6 +92,37 @@ describe('processBatch', () => {
       log,
     });
     expect((await getLead(pool, id!))?.status).toBe('failed');
+  });
+
+  it('fails a lead whose number joined the DNC list after acceptance, without calling Salesforce', async () => {
+    const [{ id }] = await seed();
+    await pool.query(`update leads_inbox set phone_e164 = '+19415550000' where id = $1`, [id]);
+    const upsert = vi.fn(async () => ({ salesforceId: '00Qno', created: true }));
+    const res = await processBatch({ pool, gateway: gw(upsert), maxAttempts: 3, log });
+    expect(res).toEqual({ synced: 0, retried: 0, failed: 1 });
+    expect(upsert).not.toHaveBeenCalled();
+    expect(await getLead(pool, id!)).toMatchObject({ status: 'failed', lastError: 'ON_DNC' });
+  });
+
+  it('a late failure from a stale claim does not overwrite a synced lead', async () => {
+    const [{ id }] = await seed();
+    let release!: () => void;
+    const gate = new Promise<void>((r) => (release = r));
+    const slow = processBatch({
+      pool,
+      gateway: gw(async () => {
+        await gate;
+        throw new SalesforceError('A: timeout', false);
+      }),
+      maxAttempts: 3,
+      log,
+    });
+    await new Promise((r) => setTimeout(r, 50)); // A has claimed (attempts = 1)
+    await pool.query(`update leads_inbox set next_attempt_at = now() - interval '1 second' where id = $1`, [id]);
+    await processBatch({ pool, gateway: new StubSalesforceGateway(log), maxAttempts: 3, log }); // B syncs
+    release();
+    expect(await slow).toEqual({ synced: 0, retried: 0, failed: 0 });
+    expect(await getLead(pool, id!)).toMatchObject({ status: 'synced' });
   });
 
   it('one failing lead does not block others', async () => {

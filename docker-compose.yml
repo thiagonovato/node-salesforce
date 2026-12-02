@@ -24,7 +24,7 @@ services:
       DATABASE_URL: postgres://terramark:terramark@db:5432/terramark
       SALESFORCE_MODE: stub
       SYNC_POLL_INTERVAL_MS: ${SYNC_POLL_INTERVAL_MS:-2000}
-      SYNC_MAX_ATTEMPTS: ${SYNC_MAX_ATTEMPTS:-8}
+      SYNC_MAX_ATTEMPTS: ${SYNC_MAX_ATTEMPTS:-12}
       WEBHOOK_SECRET_FACEBOOK: ${WEBHOOK_SECRET_FACEBOOK:-dev-facebook-secret}
       WEBHOOK_SECRET_GOOGLE: ${WEBHOOK_SECRET_GOOGLE:-dev-google-secret}
       WEBHOOK_SECRET_LANDING_PAGE: ${WEBHOOK_SECRET_LANDING_PAGE:-dev-landing_page-secret}

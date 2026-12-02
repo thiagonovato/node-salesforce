@@ -69,6 +69,38 @@ describe('POST /webhooks/leads', () => {
     expect(await count('leads_inbox')).toBe(1);
   });
 
+  it('replaying an accepted lead returns 200 even if consent is now missing', async () => {
+    const a = await post(validLead());
+    const { consent: _c, ...noConsent } = validLead();
+    const b = await post(noConsent);
+    expect(b.statusCode).toBe(200);
+    expect(b.json()).toEqual({ id: a.json().id, status: 'pending' });
+    expect(await count('consent_records')).toBe(1);
+  });
+
+  it('replaying an accepted lead returns 200 even if the number is now on DNC', async () => {
+    const a = await post(validLead());
+    await pool.query(`insert into dnc_numbers (phone_e164) values ('+19415551234')`);
+    try {
+      const b = await post(validLead());
+      expect(b.statusCode).toBe(200);
+      expect(b.json().id).toBe(a.json().id);
+    } finally {
+      await pool.query(`delete from dnc_numbers where phone_e164 = '+19415551234'`);
+    }
+  });
+
+  it('400 (not 500) for NUL bytes and out-of-range timestamps', async () => {
+    const nul = await post({ ...validLead(), postalCode: '3\u00004202' });
+    expect(nul.statusCode).toBe(400);
+    const l = validLead();
+    l.consent = { ...l.consent, timestamp: '0000-01-01T00:00:00Z' };
+    const year0 = await post(l);
+    expect(year0.statusCode).toBe(400);
+    expect(year0.payload).not.toContain('0000-01-01');
+    expect(await count('leads_inbox')).toBe(0);
+  });
+
   it('401 for bad signature', async () => {
     expect((await post(validLead(), { secret: 'wrong' })).statusCode).toBe(401);
   });

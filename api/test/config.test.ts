@@ -7,7 +7,7 @@ describe('loadConfig', () => {
     const c = loadConfig({ DATABASE_URL: 'postgres://x', WEBHOOK_SECRET_FACEBOOK: 'a,b' });
     expect(c.port).toBe(3000);
     expect(c.syncPollIntervalMs).toBe(2000);
-    expect(c.syncMaxAttempts).toBe(8);
+    expect(c.syncMaxAttempts).toBe(12);
     expect(c.webhookSecrets.facebook).toEqual(['a', 'b']);
     expect(c.webhookSecrets.google).toEqual([]);
   });

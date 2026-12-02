@@ -1,7 +1,7 @@
 import type { FastifyInstance } from 'fastify';
 import type pg from 'pg';
 import type { Config } from '../config.js';
-import { acceptLead, getLead, isOnDnc, recordRejection } from '../leads/repository.js';
+import { acceptLead, findExisting, getLead, isOnDnc, recordRejection } from '../leads/repository.js';
 import { LEAD_SOURCES, leadPayloadSchema, type LeadSource } from '../leads/schema.js';
 import { evaluateTcpa } from '../leads/tcpaGate.js';
 import { verifySignature } from './hmac.js';
@@ -39,6 +39,11 @@ export function registerLeadsRoutes(app: FastifyInstance, pool: pg.Pool, config:
     const lead = parsed.data;
     // One sender must not inject leads as another.
     if (lead.source !== headerSource) return reply.code(401).send({ error: 'UNAUTHORIZED' });
+
+    // Replays are answered from what was stored, before the gate runs: consent and DNC were judged when
+    // the lead was first accepted, and a retry must not contradict that or add a second consent record.
+    const existing = await findExisting(pool, lead.source, lead.externalLeadId);
+    if (existing) return reply.code(200).send(existing);
 
     const gate = await evaluateTcpa(lead, (phone) => isOnDnc(pool, phone));
     if (!gate.accepted) {

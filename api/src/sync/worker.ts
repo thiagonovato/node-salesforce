@@ -1,5 +1,5 @@
 import type pg from 'pg';
-import { claimPending, markFailed, markRetry, markSynced } from '../leads/repository.js';
+import { claimPending, isOnDnc, markFailed, markRetry, markSynced } from '../leads/repository.js';
 import {
   SalesforceError,
   toSalesforceLeadInput,
@@ -32,21 +32,28 @@ export async function processBatch(deps: WorkerDeps): Promise<BatchResult> {
 
   for (const lead of leads) {
     try {
+      // The number may have joined the DNC list while the lead waited in the outbox.
+      if (await isOnDnc(pool, lead.phoneE164)) {
+        if (await markFailed(pool, lead.id, lead.attempts, 'ON_DNC')) result.failed++;
+        log.info({ leadId: lead.id }, 'sync.lead_dnc');
+        continue;
+      }
       const { salesforceId } = await gateway.upsertLead(toSalesforceLeadInput(lead));
-      await markSynced(pool, lead.id, salesforceId);
-      result.synced++;
+      if (await markSynced(pool, lead.id, lead.attempts, salesforceId)) result.synced++;
+      else log.info({ leadId: lead.id }, 'sync.stale_claim');
     } catch (err) {
       const message = err instanceof Error ? err.message : String(err);
       const retryable = err instanceof SalesforceError ? err.retryable : true;
+      let written: boolean;
       if (retryable && lead.attempts < maxAttempts) {
         const delay = computeBackoffMs(lead.attempts, deps.random);
-        await markRetry(pool, lead.id, message, new Date(now().getTime() + delay));
-        result.retried++;
+        written = await markRetry(pool, lead.id, lead.attempts, message, new Date(now().getTime() + delay));
+        if (written) result.retried++;
       } else {
-        await markFailed(pool, lead.id, message);
-        result.failed++;
+        written = await markFailed(pool, lead.id, lead.attempts, message);
+        if (written) result.failed++;
       }
-      log.error({ leadId: lead.id, attempts: lead.attempts, retryable }, 'sync.lead_error');
+      log.error({ leadId: lead.id, attempts: lead.attempts, retryable, stale: !written }, 'sync.lead_error');
     }
   }
   return result;

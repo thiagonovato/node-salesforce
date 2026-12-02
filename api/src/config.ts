@@ -21,7 +21,7 @@ const envSchema = z.object({
   MIGRATIONS_DIR: z.string().default('migrations'),
   SALESFORCE_MODE: z.literal('stub').default('stub'),
   SYNC_POLL_INTERVAL_MS: z.coerce.number().int().positive().default(2000),
-  SYNC_MAX_ATTEMPTS: z.coerce.number().int().positive().default(8),
+  SYNC_MAX_ATTEMPTS: z.coerce.number().int().positive().default(12),
   WEBHOOK_SECRET_FACEBOOK: z.string().default(''),
   WEBHOOK_SECRET_GOOGLE: z.string().default(''),
   WEBHOOK_SECRET_LANDING_PAGE: z.string().default(''),

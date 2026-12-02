@@ -104,6 +104,18 @@ export async function acceptLead(
   }
 }
 
+export async function findExisting(
+  db: Db,
+  source: LeadSource,
+  externalLeadId: string,
+): Promise<{ id: string; status: LeadStatus } | null> {
+  const r = await db.query<{ id: string; status: LeadStatus }>(
+    'select id, status from leads_inbox where source = $1 and external_lead_id = $2',
+    [source, externalLeadId],
+  );
+  return r.rows[0] ?? null;
+}
+
 export async function recordRejection(
   db: Db,
   lead: LeadPayload,
@@ -170,23 +182,39 @@ export async function claimPending(db: Db, limit: number, leaseSeconds: number):
   }));
 }
 
-export async function markSynced(db: Db, id: string, salesforceId: string): Promise<void> {
-  await db.query(
-    `update leads_inbox set status = 'synced', sf_lead_id = $2, last_error = null, updated_at = now() where id = $1`,
-    [id, salesforceId],
+// Every transition is fenced to the claim that produced it (status still pending and attempts unchanged),
+// so a worker whose lease expired cannot overwrite what a later claim already wrote.
+// Returns false when the claim is stale and nothing was written.
+
+export async function markSynced(db: Db, id: string, attempts: number, salesforceId: string): Promise<boolean> {
+  const r = await db.query(
+    `update leads_inbox set status = 'synced', sf_lead_id = $3, last_error = null, updated_at = now()
+      where id = $1 and status = 'pending' and attempts = $2`,
+    [id, attempts, salesforceId],
   );
+  return r.rowCount === 1;
 }
 
-export async function markRetry(db: Db, id: string, error: string, nextAttemptAt: Date): Promise<void> {
-  await db.query(
-    `update leads_inbox set last_error = $2, next_attempt_at = $3, updated_at = now() where id = $1`,
-    [id, error, nextAttemptAt],
+export async function markRetry(
+  db: Db,
+  id: string,
+  attempts: number,
+  error: string,
+  nextAttemptAt: Date,
+): Promise<boolean> {
+  const r = await db.query(
+    `update leads_inbox set last_error = $3, next_attempt_at = $4, updated_at = now()
+      where id = $1 and status = 'pending' and attempts = $2`,
+    [id, attempts, error, nextAttemptAt],
   );
+  return r.rowCount === 1;
 }
 
-export async function markFailed(db: Db, id: string, error: string): Promise<void> {
-  await db.query(
-    `update leads_inbox set status = 'failed', last_error = $2, updated_at = now() where id = $1`,
-    [id, error],
+export async function markFailed(db: Db, id: string, attempts: number, error: string): Promise<boolean> {
+  const r = await db.query(
+    `update leads_inbox set status = 'failed', last_error = $3, updated_at = now()
+      where id = $1 and status = 'pending' and attempts = $2`,
+    [id, attempts, error],
   );
+  return r.rowCount === 1;
 }
