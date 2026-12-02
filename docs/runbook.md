@@ -44,7 +44,9 @@ SELECT now() - min(created_at) AS lag FROM leads_inbox WHERE status = 'pending';
 1. Inspect: `SELECT id, attempts, last_error FROM leads_inbox WHERE status = 'failed';`
 2. Fix the cause (missing field, permission, bad routing rule).
 3. Reset: `UPDATE leads_inbox SET status = 'pending', attempts = 0, next_attempt_at = now() WHERE id = ANY(:ids);`
-   Upsert by External ID makes replays safe.
+   Replays are safe: the worker looks the Lead up by external id first and updates it instead of
+   creating a second one (ADR 0006). A `no routing rule` error means `routing_rules` is empty:
+   run `ROUTING_OWNER_IDS=<user ids> npm run seed:routing`, then reset the leads.
 
 ### Rotate a webhook secret
 1. Add the new secret alongside the old one (the API accepts both during rotation; implement in M1).

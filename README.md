@@ -76,7 +76,7 @@ Salesforce org setup: [`docs/salesforce-setup.md`](docs/salesforce-setup.md).
 |---|---|---|---|
 | M0 | Repo, Postgres, Salesforce JWT auth, `/health` | ✅ | Docker Postgres + Adminer, migrations, JWT Bearer client, `/health` shows Salesforce auth and API usage (verified live on `terramark-dev`) |
 | M1a | Lead webhook, TCPA gate, outbox, sync worker → **stubbed** Salesforce gateway | ✅ | HMAC webhook, consent gate, idempotent inbox, retry/backoff worker, dockerized demo (`docs/demo.md`) |
-| M1b | Real Salesforce gateway (dedupe, upsert) + routing | ☐ next | Gateway port and stub exist; auth is done. Missing: SOQL dedupe, upsert by `External_Id__c`, round-robin routing, error mapping |
+| M1b | Real Salesforce gateway (dedupe, create/update) + routing | ◐ code done | `routing_rules` with atomic round-robin, client lead operations, `LiveSalesforceGateway`, ADR 0006. Pending: live check against `terramark-dev` with a second sales user |
 | M2 | Salesforce fields, permission set, Flows | ✅ | 7 Lead fields (incl. custom `Do_Not_Call__c`, ADR 0005), `Integration_API` and `Lead_Consent_Admin` permission sets, `Lead_Consent_Guard` and `Lead_Speed_To_Lead` Flows, deployed and checked with a rollback script |
 | M3 | Call events → Salesforce Tasks | ☐ | |
 | M4 | Apex: Closed Won → conversion callout | ☐ | |

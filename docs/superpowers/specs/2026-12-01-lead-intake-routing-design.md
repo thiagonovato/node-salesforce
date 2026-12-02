@@ -215,8 +215,8 @@ It belongs to the dialer and is documented in `docs/tcpa.md` as a future item.
      never Queues** (the speed-to-lead Task needs a User owner). In the Developer Edition org:
      admin user + one "sales rep" user on the two full licenses; the integration user runs on
      the free **Salesforce Integration** license, so it uses no full license.
-  3. **Upsert** Lead by `External_Id__c = "<source>:<externalLeadId>"` via REST,
-     setting consent fields.
+  3. **Create or update** the Lead (ADR 0006: look up first, no REST upsert), keyed by
+     `External_Id__c = "<source>:<externalLeadId>"`, setting consent fields.
   4. Mark `synced` with the Salesforce Id.
 - **Retry:** on 5xx, network errors, `REQUEST_LIMIT_EXCEEDED`, or an expired session
   (re-auth once): exponential backoff with jitter, max 8 attempts, then `failed` (dead letter).

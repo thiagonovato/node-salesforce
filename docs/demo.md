@@ -3,7 +3,8 @@
 To be finalized as milestones land. Each step names the milestone it needs.
 
 Start with `cd api && npm run dev`. Steps 1–5 work today against the **stubbed** Salesforce
-gateway (`salesforce.mode: "stub"`); the real org arrives in M1b.
+gateway (`salesforce.mode: "stub"`). With `SALESFORCE_MODE=live` (and `npm run seed:routing`)
+the same steps create real Leads in the org, owned round-robin by the routed users.
 
 1. **Health:** `curl localhost:3000/health` → `{"status":"ok","db":"ok","salesforce":{"mode":"stub"}}`.
 2. **Lead accepted:** `npm run send-lead` → `202 {id, status: "pending"}`. Within ~2 s the API log

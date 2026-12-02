@@ -3,7 +3,7 @@ import { loadConfig } from './config.js';
 import { createSalesforceClient } from './salesforce/client.js';
 import { createPool } from './db/pool.js';
 import { runMigrations } from './db/migrate.js';
-import { StubSalesforceGateway } from './salesforce/stubGateway.js';
+import { createGateway } from './salesforce/createGateway.js';
 import { startWorker } from './sync/worker.js';
 
 const config = loadConfig(process.env);
@@ -18,11 +18,11 @@ const salesforceClient = config.salesforce ? createSalesforceClient(config.sales
 const app = buildApp({ pool, config, salesforceMode: config.salesforceMode, salesforceClient });
 for (const f of applied) app.log.info({ migration: f }, 'migration.applied');
 
-// The stub logs through the app logger so its line shows up in the API terminal.
+// Stub mode logs through the app logger so its line shows up in the API terminal.
 const worker = startWorker(
   {
     pool,
-    gateway: new StubSalesforceGateway(app.log),
+    gateway: createGateway(config, { client: salesforceClient, pool, log: app.log }),
     maxAttempts: config.syncMaxAttempts,
     log: app.log,
   },
