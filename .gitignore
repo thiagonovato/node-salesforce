@@ -1,0 +1,24 @@
+# deps / build
+node_modules/
+dist/
+coverage/
+
+# env & secrets
+.env
+.env.*
+!.env.example
+*.key
+*.pem
+*.crt
+
+# salesforce
+.sf/
+.sfdx/
+salesforce/.localdevserver/
+
+# os / editor
+.DS_Store
+.vscode/
+.idea/
+*.log
+.superpowers/
