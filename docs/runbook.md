@@ -54,7 +54,7 @@ SELECT now() - min(created_at) AS lag FROM leads_inbox WHERE status = 'pending';
 1. Normalize the phone to E.164.
 2. `SELECT * FROM consent_records WHERE phone_e164 = :phone ORDER BY created_at;`
 3. Export: consent text shown, timestamp, IP, user agent, page URL, certificate URL, gate decision.
-4. Add the number to `dnc_numbers` and set `DoNotCall` on the Lead in Salesforce.
+4. Add the number to `dnc_numbers` and set `Do_Not_Call__c` on the Lead in Salesforce.
 
 ### Unmatched calls
 `call_events` with status `unmatched` = callers with no Lead. Review weekly; may indicate a

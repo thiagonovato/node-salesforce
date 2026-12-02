@@ -94,7 +94,7 @@ Salesforce Apex   ─────►│ POST /webhooks/conversions ─► conver
 
 Salesforce org (salesforce/ SFDX project)
   Lead custom fields · Integration permission set
-  Flow (before-save): no consent → DoNotCall = true
+  Flow (before-save): no consent → Do_Not_Call__c = true
   Flow (after-save, create): consent → Task "Call within 5 min" for owner (speed-to-lead)
   Apex trigger + Queueable: Opportunity → Closed Won → callout to /webhooks/conversions
 ```
@@ -205,7 +205,7 @@ It belongs to the dialer and is documented in `docs/tcpa.md` as a future item.
      (see *Consent on dedupe* below). The existing `External_Id__c` and `LeadSource` are kept
      (first touch, see 6.8).
      **Consent on dedupe (conservative, agent's call):** the newest valid consent proof
-     overwrites `TCPA_Consent__c`/`Consent_*` on the Lead. `DoNotCall` is **never cleared
+     overwrites `TCPA_Consent__c`/`Consent_*` on the Lead. `Do_Not_Call__c` is **never cleared
      automatically**: if it is true, it stays true and the lead row is flagged
      `needs_review = true` for a human. A real opt-out must never be undone by a new form fill.
   2. **Route** (new Leads only): pick `OwnerId` from `routing_rules` (by state, then source,
@@ -238,11 +238,11 @@ It belongs to the dialer and is documented in `docs/tcpa.md` as a future item.
 - **Lead custom fields:** `External_Id__c` (Text 100, External ID, Unique),
   `TCPA_Consent__c` (Checkbox), `Consent_Timestamp__c` (DateTime),
   `Consent_Text__c` (Long Text), `Consent_Proof_Url__c` (URL),
-  `Campaign_Detail__c` (Text). Standard `DoNotCall`, `LeadSource`, `Phone`, `Email` used.
+  `Campaign_Detail__c` (Text). Custom `Do_Not_Call__c` (checkbox; the standard `DoNotCall` is hidden in this org, ADR 0005), standard `LeadSource`, `Phone`, `Email` used.
 - **Permission set `Integration_API`:** API Enabled; Read/Create/Edit on Lead and Task;
   Read on Opportunity; field access to the custom fields. Nothing else (least privilege).
 - **Flow `Lead_Consent_Guard`** (record-triggered, before-save, create and update):
-  `TCPA_Consent__c = false` → `DoNotCall = true`.
+  `TCPA_Consent__c = false` → `Do_Not_Call__c = true`.
 - **Flow `Lead_Speed_To_Lead`** (record-triggered, after-save, create):
   `TCPA_Consent__c = true` → Task "Call new lead within 5 minutes", due now, owner = Lead owner.
 - **Apex:**

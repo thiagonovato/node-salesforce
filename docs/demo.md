@@ -15,7 +15,7 @@ gateway (`salesforce.mode: "stub"`); the real org arrives in M1b.
 5. **Resilience:** stop the API (`Ctrl-C`), send leads is refused, but already-accepted leads stay
    `pending` in Postgres and sync after restart (the claim lease makes crashed work claimable again).
 6. **Flows (M2):** the new Lead has a "Call within 5 minutes" Task; a lead with consent false
-   created in the UI gets `DoNotCall` checked.
+   created in the UI gets `Do_Not_Call__c` checked.
 7. **Call (M3):** POST a call event for the lead's phone → Task "Inbound call" on the Lead.
 8. **Closed loop (M4):** convert the Lead, set the Opportunity to Closed Won →
    `/webhooks/conversions` receives it (show API log line, no PII).

@@ -27,7 +27,7 @@ time) was vacated by the 11th Circuit in January 2025. Verify current status bef
 | Not on DNC | API TCPA gate (`dnc_numbers`) | On list → `422` |
 | Evidence kept | `consent_records` (insert-only) | Every attempt stored with decision and reason |
 | CRM reflects consent | Lead fields `TCPA_Consent__c`, `Consent_*` | Synced with the lead |
-| No consent ⇒ do not call | Flow `Lead_Consent_Guard` | Sets standard `DoNotCall = true` |
+| No consent ⇒ do not call | Flow `Lead_Consent_Guard` | Sets `Do_Not_Call__c = true` (custom: this org hides the standard field, ADR 0005) |
 | Speed-to-lead only when consented | Flow `Lead_Speed_To_Lead` | Task created only if consent is true |
 
 ## Not enforced here (documented gaps)
@@ -36,7 +36,7 @@ time) was vacated by the 11th Circuit in January 2025. Verify current status bef
   from postal code and block outside 8am–9pm.
 - **National DNC registry lookup**: a seeded table stands in for a real scrub service.
 - **Consent revocation** ("stop calling me" by any reasonable means): future endpoint that flips
-  `DoNotCall` in Salesforce and records the revocation.
+  `Do_Not_Call__c` in Salesforce and records the revocation.
 - **Retention policy** for consent evidence (commonly kept 5 years, matching the 4-year statute
   of limitations plus margin).
 

@@ -26,7 +26,7 @@ Call tracking     ─► POST /webhooks/calls ─► Postgres
                                                 │
                            sync worker ─────────┴─► dedupe (SOQL) ─► route ─► upsert ─► Salesforce Lead
                                                                                        │
-                                     Flow: no consent → DoNotCall · consent → "call in 5 min" Task
+                                     Flow: no consent → Do_Not_Call__c · consent → "call in 5 min" Task
                                                                                        │
                                                Opportunity Closed Won ─► Apex Queueable callout
                                                                                        │

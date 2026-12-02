@@ -60,7 +60,7 @@ api/test/config.test.ts, api/test/http/health.test.ts (modify)
 - Modify: `.gitignore` only if `salesforce/.sf`-style folders are not already covered
 
 **Interfaces:**
-- Produces: Lead fields `External_Id__c` (Text 100, External ID, Unique, case-sensitive), `TCPA_Consent__c` (Checkbox, default false), `Consent_Timestamp__c` (DateTime), `Consent_Text__c` (LongTextArea 32768, 5 visible lines), `Consent_Proof_Url__c` (URL), `Campaign_Detail__c` (Text 255). Permission set `Integration_API`: `ApiEnabled`; Lead read/create/edit; Task read/create/edit; Opportunity read; read+edit field permission on the six fields. Nothing else.
+- Produces: Lead fields `Do_Not_Call__c` (Checkbox, default false; the standard `DoNotCall` does not exist in this org, ADR 0005), `External_Id__c` (Text 100, External ID, Unique, case-sensitive), `TCPA_Consent__c` (Checkbox, default false), `Consent_Timestamp__c` (DateTime), `Consent_Text__c` (LongTextArea 32768, 5 visible lines), `Consent_Proof_Url__c` (URL), `Campaign_Detail__c` (Text 255). Permission set `Lead_Consent_Admin` (field access to the seven fields, for humans). Permission set `Integration_API`: `ApiEnabled`; Lead read/create/edit; Task read/create/edit; Opportunity read; read+edit field permission on the six fields. Nothing else.
 
 - [ ] **Step 1: Write the metadata** exactly as listed above.
 - [ ] **Step 2: Validate without changing the org**
@@ -80,9 +80,9 @@ api/test/config.test.ts, api/test/http/health.test.ts (modify)
 
 **Interfaces:**
 - Consumes: the Lead fields from Task 1.
-- Produces: `Lead_Consent_Guard`: record-triggered, **before-save**, Lead create and update; when `TCPA_Consent__c = false` set `DoNotCall = true`. `Lead_Speed_To_Lead`: record-triggered, **after-save**, Lead create only; when `TCPA_Consent__c = true` create a Task (`Subject = "Call new lead within 5 minutes"`, `ActivityDate = today`, `OwnerId = Lead.OwnerId`, `WhoId = Lead.Id`, `Priority = High`, `Status = Not Started`). Both Active.
+- Produces: `Lead_Consent_Guard`: record-triggered, **before-save**, Lead create and update; when `TCPA_Consent__c = false` set `Do_Not_Call__c = true`. `Lead_Speed_To_Lead`: record-triggered, **after-save**, Lead create only; when `TCPA_Consent__c = true` create a Task (`Subject = "Call new lead within 5 minutes"`, `ActivityDate = today`, `OwnerId = Lead.OwnerId`, `WhoId = Lead.Id`, `Priority = High`, `Status = Not Started`). Both Active.
 
-- [ ] **Step 1: Write the verification script first** `flow-check.apex`: set a savepoint; insert one Lead with `TCPA_Consent__c=false` and one with `true`; `System.assertEquals(true, <no-consent lead>.DoNotCall)` after re-query; `System.assertEquals(0, tasks for the no-consent lead)`; `System.assertEquals(1, tasks for the consent lead)` with the Subject above; finish with `Database.rollback(sp)` so no data remains.
+- [ ] **Step 1: Write the verification script first** `flow-check.apex`: set a savepoint; insert one Lead with `TCPA_Consent__c=false` and one with `true`; `System.assertEquals(true, <no-consent lead>.Do_Not_Call__c)` after re-query; `System.assertEquals(0, tasks for the no-consent lead)`; `System.assertEquals(1, tasks for the consent lead)` with the Subject above; finish with `Database.rollback(sp)` so no data remains.
 - [ ] **Step 2: Run it before the Flows exist** (ask the user first, it executes in the org): `sf apex run --file scripts/flow-check.apex --target-org terramark-dev`. Expected: FAIL on the first assertion.
 - [ ] **Step 3: Write both Flow files**, then `sf project deploy validate` (Expected: Succeeded) and, after the user's go-ahead, `sf project deploy start`.
 - [ ] **Step 4: Re-run the script.** Expected: no assertion error. Then `sf data query --query "SELECT COUNT() FROM Lead WHERE LastName LIKE 'FlowCheck%'"` returns 0 (rollback worked).
