@@ -177,7 +177,9 @@ Salesforce Id, attempts, last error. No PII beyond what is needed.
 (TCPA), synced, failed, contacted (≥1 answered call), converted, revenue, spend, cost per lead,
 ROI. Spend comes from a seeded `ad_spend` table. Definitions in 6.8.
 
-**`GET /health`** — DB reachable, Salesforce auth OK, Salesforce API usage from `/limits`
+**`GET /health`** — DB reachable, Salesforce auth OK, Salesforce API usage
+(from the `Sforce-Limit-Info` response header, read through a cheap REST call: the integration
+license cannot call `/limits`, which answers `API_DISABLED_FOR_ORG`; see ADR 0005 note)
 (e.g. `DailyApiRequests` remaining).
 
 ### 6.3 TCPA gate

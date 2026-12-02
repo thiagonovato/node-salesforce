@@ -21,3 +21,8 @@ consent fields (deploying a custom field gives no field access to anyone by defa
   read `DoNotCall`) will not see this flag. A real dialer integration must read
   `Do_Not_Call__c` or sync it to the Individual object; noted in `docs/tcpa.md`.
 - Revisit if the org later exposes the standard field.
+
+## Note: `/limits` is blocked for the integration user
+Found while checking `/health` live: the Salesforce Integration license gets
+`API_DISABLED_FOR_ORG` from `/services/data/vXX/limits` (the admin gets it fine). Instead of
+widening `Integration_API`, `/health` reads `Sforce-Limit-Info` from a cheap REST response.

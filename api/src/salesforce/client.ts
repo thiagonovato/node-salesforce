@@ -8,7 +8,8 @@ const API_VERSION = '68.0';
 const ASSERTION_TTL_SECONDS = 180;
 
 export interface SalesforceClient {
-  getLimits(): Promise<{ dailyApiRequestsRemaining: number | null }>;
+  /** Remaining daily API calls, from the Sforce-Limit-Info header (null if absent). */
+  getApiUsage(): Promise<{ dailyApiRequestsRemaining: number | null }>;
 }
 
 type SalesforceSettings = NonNullable<Config['salesforce']>;
@@ -64,13 +65,18 @@ export function createSalesforceClient(cfg: SalesforceSettings): SalesforceClien
     return session;
   }
 
-  async function readLimits(s: Session): Promise<Record<string, { Remaining?: number }>> {
+  // The integration license cannot read /limits (API_DISABLED_FOR_ORG), but every REST response
+  // carries Sforce-Limit-Info, which jsforce parses into conn.limitInfo. The versions-resource
+  // listing is the cheapest call any API user can make.
+  async function readApiUsage(s: Session): Promise<number | null> {
     const conn = new jsforce.Connection({
       instanceUrl: s.instanceUrl,
       accessToken: s.accessToken,
       version: API_VERSION,
     });
-    return conn.request<Record<string, { Remaining?: number }>>(`/services/data/v${API_VERSION}/limits`);
+    await conn.request(`/services/data/v${API_VERSION}/`);
+    const usage = conn.limitInfo?.apiUsage;
+    return usage ? usage.limit - usage.used : null;
   }
 
   const toError = (err: unknown): SalesforceError =>
@@ -82,18 +88,18 @@ export function createSalesforceClient(cfg: SalesforceSettings): SalesforceClien
         );
 
   return {
-    async getLimits() {
+    async getApiUsage() {
       try {
         let s = session ?? (await authenticate());
-        let limits;
+        let remaining: number | null;
         try {
-          limits = await readLimits(s);
+          remaining = await readApiUsage(s);
         } catch (err) {
           if ((err as { errorCode?: string }).errorCode !== 'INVALID_SESSION_ID') throw err;
           s = await authenticate(); // expired session: re-authenticate once, no loop
-          limits = await readLimits(s);
+          remaining = await readApiUsage(s);
         }
-        return { dailyApiRequestsRemaining: limits.DailyApiRequests?.Remaining ?? null };
+        return { dailyApiRequestsRemaining: remaining };
       } catch (err) {
         throw toError(err);
       }

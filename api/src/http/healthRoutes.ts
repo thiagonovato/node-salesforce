@@ -7,7 +7,7 @@ type SalesforceHealth =
   | { mode: 'live'; ok: true; dailyApiRequestsRemaining: number | null }
   | { mode: 'live'; ok: false };
 
-/** /limits counts against the daily API quota, so a polled /health must not call it every time. */
+/** Reading API usage is itself an API call, so a polled /health must not make it every time. */
 const LIMITS_CACHE_MS = 60_000;
 
 export function registerHealthRoutes(
@@ -22,7 +22,7 @@ export function registerHealthRoutes(
     if (salesforceMode !== 'live' || !salesforceClient) return { mode: salesforceMode };
     if (cached && Date.now() - cached.at < LIMITS_CACHE_MS) return cached.value;
     try {
-      const { dailyApiRequestsRemaining } = await salesforceClient.getLimits();
+      const { dailyApiRequestsRemaining } = await salesforceClient.getApiUsage();
       const value: SalesforceHealth = { mode: 'live', ok: true, dailyApiRequestsRemaining };
       cached = { at: Date.now(), value };
       return value;

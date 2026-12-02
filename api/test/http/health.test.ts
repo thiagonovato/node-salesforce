@@ -28,7 +28,7 @@ describe('GET /health', () => {
   });
 
   it('stub mode never calls the Salesforce client', async () => {
-    const client = { getLimits: () => Promise.reject(new Error('must not be called')) };
+    const client = { getApiUsage: () => Promise.reject(new Error('must not be called')) };
     const app = buildApp({ pool, config, salesforceMode: 'stub', salesforceClient: client, logger: false });
     const res = await app.inject('/health');
     expect(res.statusCode).toBe(200);
@@ -36,7 +36,7 @@ describe('GET /health', () => {
   });
 
   it('live mode reports auth ok and remaining API calls', async () => {
-    const client = { getLimits: async () => ({ dailyApiRequestsRemaining: 14321 }) };
+    const client = { getApiUsage: async () => ({ dailyApiRequestsRemaining: 14321 }) };
     const app = buildApp({ pool, config, salesforceMode: 'live', salesforceClient: client, logger: false });
     const res = await app.inject('/health');
     expect(res.statusCode).toBe(200);
@@ -48,7 +48,7 @@ describe('GET /health', () => {
   });
 
   it('live mode returns 503 without error text when Salesforce auth fails', async () => {
-    const client = { getLimits: () => Promise.reject(new Error('secret-token-abc leaked?')) };
+    const client = { getApiUsage: () => Promise.reject(new Error('secret-token-abc leaked?')) };
     const app = buildApp({ pool, config, salesforceMode: 'live', salesforceClient: client, logger: false });
     const res = await app.inject('/health');
     expect(res.statusCode).toBe(503);
@@ -59,10 +59,10 @@ describe('GET /health', () => {
   describe('Salesforce limits cache', () => {
     afterEach(() => vi.useRealTimers());
 
-    it('calls /limits at most once a minute so health polling does not burn the daily API quota', async () => {
+    it('reads Salesforce API usage at most once a minute so health polling does not burn the daily API quota', async () => {
       vi.useFakeTimers({ toFake: ['Date'] });
       let calls = 0;
-      const client = { getLimits: async () => ({ dailyApiRequestsRemaining: ++calls }) };
+      const client = { getApiUsage: async () => ({ dailyApiRequestsRemaining: ++calls }) };
       const app = buildApp({ pool, config, salesforceMode: 'live', salesforceClient: client, logger: false });
       await app.inject('/health');
       await app.inject('/health');
@@ -76,7 +76,7 @@ describe('GET /health', () => {
     it('does not cache failures', async () => {
       let calls = 0;
       const client = {
-        getLimits: async () => {
+        getApiUsage: async () => {
           calls++;
           throw new Error('down');
         },

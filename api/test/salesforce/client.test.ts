@@ -10,7 +10,9 @@ import { SalesforceError } from '../../src/salesforce/gateway.js';
 
 const LOGIN = 'https://login.sf-test.example';
 const INSTANCE = 'https://org.sf-test.example';
-const LIMITS = '/services/data/v68.0/limits';
+// Any REST call returns the Sforce-Limit-Info header; /limits itself is blocked for the integration license.
+const USAGE_PATH = '/services/data/v68.0/';
+const usageHeaders = { 'Sforce-Limit-Info': 'api-usage=679/15000' };
 
 let publicKey: string;
 let cfg: { loginUrl: string; clientId: string; username: string; privateKeyPath: string };
@@ -31,10 +33,9 @@ afterEach(() => {
 });
 
 const tokenReply = (token: string) => ({ access_token: token, instance_url: INSTANCE });
-const limitsBody = { DailyApiRequests: { Max: 15000, Remaining: 14321 } };
 
 describe('createSalesforceClient', () => {
-  it('signs a JWT assertion, exchanges it, and reads DailyApiRequests.Remaining', async () => {
+  it('signs a JWT assertion, exchanges it, and reads remaining calls from the Sforce-Limit-Info header', async () => {
     let body = '';
     nock(LOGIN)
       .post('/services/oauth2/token', (b) => {
@@ -42,9 +43,9 @@ describe('createSalesforceClient', () => {
         return true;
       })
       .reply(200, tokenReply('tok-1'));
-    nock(INSTANCE, { reqheaders: { authorization: 'Bearer tok-1' } }).get(LIMITS).reply(200, limitsBody);
+    nock(INSTANCE, { reqheaders: { authorization: 'Bearer tok-1' } }).get(USAGE_PATH).reply(200, {}, usageHeaders);
 
-    const out = await createSalesforceClient(cfg).getLimits();
+    const out = await createSalesforceClient(cfg).getApiUsage();
 
     expect(out).toEqual({ dailyApiRequestsRemaining: 14321 });
     const form = new URLSearchParams(body);
@@ -58,10 +59,10 @@ describe('createSalesforceClient', () => {
 
   it('reuses the access token on the second call', async () => {
     nock(LOGIN).post('/services/oauth2/token').once().reply(200, tokenReply('tok-1'));
-    nock(INSTANCE).get(LIMITS).twice().reply(200, limitsBody);
+    nock(INSTANCE).get(USAGE_PATH).twice().reply(200, {}, usageHeaders);
     const client = createSalesforceClient(cfg);
-    await client.getLimits();
-    await client.getLimits();
+    await client.getApiUsage();
+    await client.getApiUsage();
     expect(nock.isDone()).toBe(true);
   });
 
@@ -72,25 +73,25 @@ describe('createSalesforceClient', () => {
       .post('/services/oauth2/token')
       .reply(200, tokenReply('fresh'));
     nock(INSTANCE, { reqheaders: { authorization: 'Bearer stale' } })
-      .get(LIMITS)
+      .get(USAGE_PATH)
       .reply(401, [{ errorCode: 'INVALID_SESSION_ID', message: 'Session expired' }]);
-    nock(INSTANCE, { reqheaders: { authorization: 'Bearer fresh' } }).get(LIMITS).reply(200, limitsBody);
+    nock(INSTANCE, { reqheaders: { authorization: 'Bearer fresh' } }).get(USAGE_PATH).reply(200, {}, usageHeaders);
 
-    await expect(createSalesforceClient(cfg).getLimits()).resolves.toEqual({ dailyApiRequestsRemaining: 14321 });
+    await expect(createSalesforceClient(cfg).getApiUsage()).resolves.toEqual({ dailyApiRequestsRemaining: 14321 });
   });
 
   it('gives up after one re-auth when the session is still rejected', async () => {
     nock(LOGIN).post('/services/oauth2/token').twice().reply(200, tokenReply('tok'));
     nock(INSTANCE)
-      .get(LIMITS)
+      .get(USAGE_PATH)
       .twice()
       .reply(401, [{ errorCode: 'INVALID_SESSION_ID', message: 'Session expired' }]);
-    await expect(createSalesforceClient(cfg).getLimits()).rejects.toBeInstanceOf(SalesforceError);
+    await expect(createSalesforceClient(cfg).getApiUsage()).rejects.toBeInstanceOf(SalesforceError);
   });
 
   it('maps invalid_grant to a non-retryable SalesforceError without secrets in the message', async () => {
     nock(LOGIN).post('/services/oauth2/token').reply(400, { error: 'invalid_grant', error_description: 'user hasn\'t approved this consumer' });
-    const err = await createSalesforceClient(cfg).getLimits().catch((e: unknown) => e);
+    const err = await createSalesforceClient(cfg).getApiUsage().catch((e: unknown) => e);
     expect(err).toBeInstanceOf(SalesforceError);
     expect((err as SalesforceError).retryable).toBe(false);
     expect((err as Error).message).not.toMatch(/BEGIN|assertion|client-id-1/);
@@ -98,22 +99,22 @@ describe('createSalesforceClient', () => {
 
   it('treats a 5xx from the token endpoint as retryable', async () => {
     nock(LOGIN).post('/services/oauth2/token').reply(503, 'unavailable');
-    const err = await createSalesforceClient(cfg).getLimits().catch((e: unknown) => e);
+    const err = await createSalesforceClient(cfg).getApiUsage().catch((e: unknown) => e);
     expect((err as SalesforceError).retryable).toBe(true);
   });
 
   it('names SF_PRIVATE_KEY_PATH when the key file is missing and never touches the network', async () => {
     const client = createSalesforceClient({ ...cfg, privateKeyPath: '/nonexistent/dir/server.key' });
-    const err = await client.getLimits().catch((e: unknown) => e);
+    const err = await client.getApiUsage().catch((e: unknown) => e);
     expect(err).toBeInstanceOf(SalesforceError);
     expect((err as Error).message).toContain('SF_PRIVATE_KEY_PATH');
     expect((err as Error).message).not.toContain('BEGIN');
   });
 
-  it('returns null when /limits has no DailyApiRequests', async () => {
+  it('returns null when the response has no Sforce-Limit-Info header', async () => {
     nock(LOGIN).post('/services/oauth2/token').reply(200, tokenReply('tok-1'));
-    nock(INSTANCE).get(LIMITS).reply(200, {});
-    await expect(createSalesforceClient(cfg).getLimits()).resolves.toEqual({ dailyApiRequestsRemaining: null });
+    nock(INSTANCE).get(USAGE_PATH).reply(200, {});
+    await expect(createSalesforceClient(cfg).getApiUsage()).resolves.toEqual({ dailyApiRequestsRemaining: null });
   });
 
   it('does not read the key or touch the network when constructed', () => {
