@@ -27,3 +27,7 @@ Lead), then:
 - Phone matching is an exact string match on E.164. A Lead typed by hand in another format is not
   found and would be duplicated; normalizing existing data is a data-quality task, not solved here.
 - Routing assigns an owner only when creating; existing Leads keep theirs.
+- The Lead's address fields (`State`, `PostalCode`) are **not written**. Found in the live check: the
+  Salesforce Integration license cannot see them and `Integration_API` cannot be granted field
+  permissions on them ("Invalid field permission"). The state stays in Postgres, where routing reads
+  it. Revisit with custom `State_Code__c` / `Postal_Code__c` fields if reps need the address.

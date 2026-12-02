@@ -70,8 +70,6 @@ describe('LiveSalesforceGateway.upsertLead', () => {
       Company: 'Unknown',
       Email: 'jane@example.com',
       Phone: '+19415551234',
-      State: 'FL',
-      PostalCode: '34202',
       LeadSource: 'facebook',
       Campaign_Detail__c: 'fl-solar-q4',
       TCPA_Consent__c: true,
@@ -86,9 +84,16 @@ describe('LiveSalesforceGateway.upsertLead', () => {
 
   it('omits null optional fields on create', async () => {
     const { gateway, client } = setup(null);
-    await gateway.upsertLead({ ...input(), email: null, state: null, postalCode: null, campaignDetail: null });
+    await gateway.upsertLead({ ...input(), email: null, campaignDetail: null });
     const fields = client.createLead.mock.calls[0]![0] as Record<string, unknown>;
-    for (const k of ['Email', 'State', 'PostalCode', 'Campaign_Detail__c']) expect(fields).not.toHaveProperty(k);
+    for (const k of ['Email', 'Campaign_Detail__c']) expect(fields).not.toHaveProperty(k);
+  });
+
+  it('never writes the address fields: the integration user cannot access State or PostalCode', async () => {
+    const { gateway, client } = setup(null);
+    await gateway.upsertLead(input());
+    const fields = client.createLead.mock.calls[0]![0] as Record<string, unknown>;
+    for (const k of ['State', 'StateCode', 'PostalCode', 'Street', 'City', 'Country']) expect(fields).not.toHaveProperty(k);
   });
 
   it('no routing rule: non-retryable error, nothing is created unowned', async () => {

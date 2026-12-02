@@ -70,6 +70,8 @@ export class LiveSalesforceGateway implements SalesforceGateway {
     };
   }
 
+  // State and PostalCode are not written: the integration user has no access to Lead address
+  // fields and Salesforce rejects field permissions for them (ADR 0006). They stay in Postgres.
   private contactFields(l: SalesforceLeadInput): Record<string, unknown> {
     return omitNulls({
       FirstName: l.firstName,
@@ -77,8 +79,6 @@ export class LiveSalesforceGateway implements SalesforceGateway {
       Company: 'Unknown',
       Email: l.email,
       Phone: l.phone,
-      State: l.state,
-      PostalCode: l.postalCode,
       LeadSource: l.leadSource,
     });
   }
