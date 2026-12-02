@@ -18,6 +18,7 @@
     "migrate": "tsx --env-file=.env scripts/migrate.ts",
     "pretest": "npm run db:up",
     "typecheck": "tsc --noEmit",
+    "seed:routing": "tsx --env-file=.env scripts/seed-routing.ts",
     "send-lead": "tsx --env-file-if-exists=.env scripts/send-lead.ts"
   },
   "keywords": [],
