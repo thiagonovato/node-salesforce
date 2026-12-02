@@ -28,14 +28,18 @@
   "private": "true",
   "dependencies": {
     "fastify": "^5.12.8",
+    "jsforce": "^3.10.16",
+    "jsonwebtoken": "^9.0.3",
     "libphonenumber-js": "^1.13.17",
     "pg": "^8.23.1",
     "pino": "^10.4.0",
     "zod": "^4.6.7"
   },
   "devDependencies": {
+    "@types/jsonwebtoken": "^9.0.10",
     "@types/node": "^26.6.11",
     "@types/pg": "^8.23.1",
+    "nock": "^14.0.17",
     "tsx": "^4.23.15",
     "typescript": "^7.0.2",
     "vitest": "^4.1.12"
